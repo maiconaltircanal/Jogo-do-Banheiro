@@ -26,8 +26,22 @@ public static class IconeJogo
         return p;
     }
 
+    static GraphicsPath Retangulo()
+    {
+        GraphicsPath p = new GraphicsPath();
+        p.AddRectangle(new RectangleF(0, 0, 256, 256));
+        return p;
+    }
+
     // Desenha em coordenadas 0..256 e escala para o tamanho pedido.
     public static Bitmap Desenhar(int s)
+    {
+        return Desenhar(s, false, 1f);
+    }
+
+    // cheio = fundo ocupando o quadrado todo (iPhone/Android recortam o canto sozinhos);
+    // zoom < 1 encolhe o desenho para caber na area segura dos icones "maskable".
+    public static Bitmap Desenhar(int s, bool cheio, float zoom)
     {
         Bitmap bmp = new Bitmap(s, s, PixelFormat.Format32bppArgb);
         using (Graphics g = Graphics.FromImage(bmp))
@@ -39,7 +53,7 @@ public static class IconeJogo
             bool pequeno = s < 32;
 
             // fundo: azulejo verde-azulado, como a parede do jogo
-            using (GraphicsPath bg = Round(6, 6, 244, 244, pequeno ? 40 : 52))
+            using (GraphicsPath bg = cheio ? Retangulo() : Round(6, 6, 244, 244, pequeno ? 40 : 52))
             {
                 using (LinearGradientBrush lg = new LinearGradientBrush(new RectangleF(0, 0, 256, 256),
                     Color.FromArgb(80, 160, 170), Color.FromArgb(30, 60, 68), LinearGradientMode.Vertical))
@@ -55,6 +69,13 @@ public static class IconeJogo
                         }
                     g.ResetClip();
                 }
+            }
+
+            if (zoom != 1f)
+            {
+                g.TranslateTransform(128, 128);
+                g.ScaleTransform(zoom, zoom);
+                g.TranslateTransform(-128, -128);
             }
 
             // cano e botao da descarga
@@ -160,4 +181,12 @@ public static class IconeJogo
 
 [IconeJogo]::SalvarIco("$raiz\assets\icone.ico", [int[]](16, 24, 32, 48, 64, 128, 256))
 $png = [IconeJogo]::Desenhar(256); $png.Save("$raiz\assets\icone.png", [Drawing.Imaging.ImageFormat]::Png); $png.Dispose()
-Write-Host "Gerado: assets\icone.ico e assets\icone.png"
+
+# Icones da versao web (PWA)
+New-Item -ItemType Directory -Force "$raiz\docs\icones" | Out-Null
+function SalvarPng($bmp, $nome) { $bmp.Save("$raiz\docs\icones\$nome", [Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose() }
+SalvarPng ([IconeJogo]::Desenhar(192)) "icon-192.png"
+SalvarPng ([IconeJogo]::Desenhar(512)) "icon-512.png"
+SalvarPng ([IconeJogo]::Desenhar(512, $true, 0.78)) "icon-maskable-512.png"
+SalvarPng ([IconeJogo]::Desenhar(180, $true, 0.9)) "apple-touch-icon.png"
+Write-Host "Gerado: assets\icone.ico, assets\icone.png e docs\icones\*.png"

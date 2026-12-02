@@ -1,9 +1,10 @@
 # Publica uma versao nova do Jogo do Banheiro no GitHub.
 # Uso: publicar.bat 1.0.1 "O que mudou nesta versao"
 #
-# 1. grava a versao no codigo   2. compila o jogo   3. gera o instalador
+# 1. grava a versao no codigo (PC e web)   2. compila o jogo   3. gera o instalador
 # 4. commit + tag + push        5. cria a Release com o instalador e o sha256
-# Os jogos instalados encontram a Release nova na proxima vez que abrirem.
+# Os jogos instalados encontram a Release nova na proxima vez que abrirem;
+# a versao web (docs/) e atualizada pelo GitHub Pages logo apos o push.
 
 param(
     [Parameter(Mandatory = $true)][string]$Versao,
@@ -34,6 +35,10 @@ $vc = [IO.File]::ReadAllText("$PSScriptRoot\src\Versao.cs")
 $vc = $vc -replace 'AssemblyVersion\("[^"]*"\)', "AssemblyVersion(`"$Versao.0`")"
 $vc = $vc -replace 'AssemblyFileVersion\("[^"]*"\)', "AssemblyFileVersion(`"$Versao.0`")"
 [IO.File]::WriteAllText("$PSScriptRoot\src\Versao.cs", $vc, (New-Object Text.UTF8Encoding $true))
+# versao web (GitHub Pages)
+$rj = [IO.File]::ReadAllText("$PSScriptRoot\docs\regras.js")
+$rj = $rj -replace 'const VERSAO = "[^"]*";', "const VERSAO = `"$Versao`";"
+[IO.File]::WriteAllText("$PSScriptRoot\docs\regras.js", $rj, (New-Object Text.UTF8Encoding $false))
 
 Passo "Compilando o jogo"
 & "$PSScriptRoot\build.bat"

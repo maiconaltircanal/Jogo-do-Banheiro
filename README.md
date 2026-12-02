@@ -43,7 +43,17 @@ O cronômetro começa em 6 segundos e cai um por cena (6, 5, 4, 3, 3).
 | 150+ | SUSPEITO |
 | abaixo de 150 ou falta grave | reprovado |
 
-## Instalar
+## Jogar no celular (iPhone e Android)
+
+Abra **https://maiconaltircanal.github.io/Jogo-do-Banheiro/** no celular.
+
+- **iPhone:** no Safari, toque em **Compartilhar → Adicionar à Tela de Início**.
+- **Android:** no Chrome, toque nos **⋮ → Adicionar à tela inicial** (ou **Instalar app**).
+
+Vira um ícone na tela como qualquer app, abre em tela cheia, funciona offline
+e se atualiza sozinho sempre que uma versão nova é publicada. Funciona em pé ou deitado.
+
+## Instalar no PC
 
 1. Abra a página de [**Releases**](https://github.com/maiconaltircanal/Jogo-do-Banheiro/releases/latest).
 2. Baixe `JogoDoBanheiro-Setup.exe` e execute.
@@ -100,6 +110,7 @@ src/Regras.cs    tipos de cena, sorteio, pontuação e ranking
 src/Config.cs    leitura do config.ini
 src/Sons.cs      tic-tac do cronômetro
 tools/testar-regras.ps1   testes de pontuação, ranking e sorteio
+docs/            versão web/celular (GitHub Pages): regras.js, jogo.js, index.html, PWA
 src/Updater.cs   busca e instala atualizações a partir das Releases
 src/Versao.cs    número da versão (gravado pelo publicar.bat)
 assets/          ícone e imagens (tools\gerar-icone.ps1 redesenha o ícone)
@@ -107,3 +118,7 @@ installer.iss    script do instalador (Inno Setup)
 build.bat        compila o jogo
 publicar.bat     publica uma versão nova
 ```
+
+A versão web repete as regras de `src/Regras.cs` em `docs/regras.js` — ao mudar uma regra,
+mude nos dois. Para testar a versão web localmente: `python -m http.server -d docs 8765`
+e abra `http://localhost:8765/` (prévias: `?preview=divisorias`, `?preview=result-cabine`…).
