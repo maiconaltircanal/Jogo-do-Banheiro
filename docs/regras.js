@@ -1,7 +1,7 @@
 // Regras do Jogo do Banheiro (mesma lógica da versão de PC: src/Regras.cs).
 "use strict";
 
-const VERSAO = "1.0.3";
+const VERSAO = "1.0.4";
 
 // Textos e parâmetros do jogo. Edite à vontade.
 const CONFIG = {
