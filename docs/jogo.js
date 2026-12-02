@@ -129,6 +129,53 @@ const Som = {
   ruim: () => { beep(330, 0.2, "triangle", 0.2); beep(220, 0.4, "triangle", 0.2, 0.2); },
 };
 
+// ---------- métricas (contador público gratuito: só guarda dois números) ----------
+
+const CONTADOR = {
+  base: "https://abacus.jasoncameron.dev",
+  // testes locais usam outro contador para não poluir os números reais
+  ns: /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "jogo-do-banheiro-maiconaltircanal-teste" : "jogo-do-banheiro-maiconaltircanal",
+};
+const Metricas = { jogadores: null, partidas: null };
+
+async function contador(acao, chave) {
+  try {
+    const r = await fetch(`${CONTADOR.base}/${acao}/${CONTADOR.ns}/${chave}`, { cache: "no-store" });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return typeof j.value === "number" ? j.value : null;
+  } catch (e) { return null; }
+}
+
+// Conta a pessoa uma vez por aparelho e lê o total de partidas.
+async function iniciarMetricas() {
+  let novo = false;
+  try { novo = !localStorage.getItem("jdb-jogador-contado"); } catch (e) {}
+  const jog = await contador(novo ? "hit" : "get", "jogadores");
+  if (novo && jog !== null) { try { localStorage.setItem("jdb-jogador-contado", "1"); } catch (e) {} }
+  Metricas.jogadores = jog;
+  Metricas.partidas = await contador("get", "partidas");
+}
+
+function contarPartida() {
+  contador("hit", "partidas").then(v => { if (v !== null) Metricas.partidas = v; });
+}
+
+function textoMetricas() {
+  const { jogadores, partidas } = Metricas;
+  if (partidas === null && jogadores === null) return "";
+  const fmt = v => v.toLocaleString("pt-BR");
+  const p = partidas || 0, j = jogadores || 0;
+  return `🚽 ${fmt(p)} ${p === 1 ? "partida jogada" : "partidas jogadas"} por ${fmt(j)} ${j === 1 ? "pessoa" : "pessoas"}`;
+}
+
+// Contato com o desenvolvedor (abre o WhatsApp direto)
+const WHATSAPP = "5545999502838";
+function abrirWhatsApp() {
+  const msg = "Olá! Joguei o " + CONFIG.titulo + " e queria falar com o desenvolvedor.";
+  window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg), "_blank");
+}
+
 // ---------- fluxo ----------
 
 function now() { return performance.now(); }
@@ -173,6 +220,7 @@ function tick() {
     else {
       S.resultado = calcularResultado(S.scenes, CONFIG);
       S.state = "result";
+      contarPartida();
       if (S.resultado.nivel <= 1) Som.bom(); else Som.ruim();
     }
   }
@@ -567,6 +615,8 @@ function drawIntro() {
 
   S.buttons = {};
   button("start", { x: W / 2 - 140 * u, y: t + 495 * u, w: 280 * u, h: 76 * u }, "COMEÇAR", GOLD);
+  const m = textoMetricas();
+  if (m) textBox(m, { x: 30, y: t + 584 * u, w: W - 60, h: 34 * u }, 18 * u, true, "rgba(255,255,255,0.85)");
   textBox("v" + VERSAO, { x: W - 130, y: L.H - 44, w: 110, h: 30 }, 15, true, "rgba(255,255,255,0.6)", "right");
 }
 
@@ -577,7 +627,7 @@ function drawResult() {
   S.buttons = {};
 
   const n = S.scenes.length;
-  const contentH = (186 + (r.dicaCabine ? 75 : 0) + n * 104 + 82) * u;
+  const contentH = (186 + (r.dicaCabine ? 75 : 0) + n * 104 + 82 + 70) * u;
   let y = L.portrait ? Math.max(20, (L.H - contentH) / 2) : (L.H - 700) / 2 + 22;
   shadowText(r.titulo, { x: 30, y, w: W - 60, h: 110 * u }, 80 * u, main); y += 108 * u;
   textBox(r.mensagem, { x: 30, y, w: W - 60, h: 36 * u }, 21 * u, false, "#fff"); y += 36 * u;
@@ -605,6 +655,21 @@ function drawResult() {
   if (!L.portrait) y = (L.H - 700) / 2 + 612;
   button("again", { x: W / 2 - bw - 10, y, w: bw, h: bh }, "JOGAR DE NOVO", GOLD);
   button("share", { x: W / 2 + 10, y, w: bw, h: bh }, "COMPARTILHAR", "#c8cdd2");
+
+  const zap = L.portrait
+    ? { x: W / 2 - 230 * u, y: y + bh + 18 * u, w: 460 * u, h: 50 * u }
+    : { x: W / 2 + bw + 30, y: y + 14, w: Math.min(250, W - (W / 2 + bw + 30) - 20), h: 40 };
+  if (zap.w > 120) linkButton("zap", zap, "💬 Fale com o desenvolvedor");
+}
+
+// Botão discreto (contorno verde), para o contato.
+function linkButton(key, r, label) {
+  S.buttons[key] = r;
+  const hot = inside(S.mouse, r);
+  fillRR(r.x, r.y, r.w, r.h, r.h / 2, hot ? "rgba(37,211,102,0.25)" : "rgba(37,211,102,0.1)");
+  rr(r.x, r.y, r.w, r.h, r.h / 2);
+  ctx.strokeStyle = "rgba(37,211,102,0.8)"; ctx.lineWidth = 2; ctx.stroke();
+  textBox(label, { x: r.x + 12, y: r.y, w: r.w - 24, h: r.h }, (L.portrait ? 18 : 15) * L.ui, true, "#6ee69a");
 }
 
 function drawResultRow(s, index, row) {
@@ -643,6 +708,7 @@ function drawResultRow(s, index, row) {
 // ---------- compartilhar ----------
 
 canvas.addEventListener("pointerup", e => {
+  if (S.state === "result" && S.buttons.zap && inside(toLogical(e), S.buttons.zap)) { abrirWhatsApp(); return; }
   if (S.state !== "result" || !S.buttons.share || !inside(toLogical(e), S.buttons.share)) return;
   const r = S.resultado;
   const texto = `${r.titulo} — fiz ${r.total} de ${r.maximo} pontos no ${CONFIG.titulo}. Duvido você fazer mais!`;
@@ -736,7 +802,7 @@ resize();
 
 const params = new URLSearchParams(location.search);
 if (params.get("preview")) setupPreview(params.get("preview"), parseInt(params.get("seed") || "11", 10));
-else S.intro = introScene();
+else { S.intro = introScene(); iniciarMetricas(); }
 requestAnimationFrame(frame);
 
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {

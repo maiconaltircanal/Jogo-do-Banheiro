@@ -37,6 +37,7 @@ namespace JogoDoBanheiro
         Rectangle btnStart = new Rectangle(W / 2 - 130, 520, 260, 70);
         Rectangle btnAgain = new Rectangle(W / 2 - 280, 610, 260, 64);
         Rectangle btnExit = new Rectangle(W / 2 + 20, 610, 260, 64);
+        Rectangle btnZap = new Rectangle(W - 250, 622, 230, 40);
 
         readonly Font fHuge = new Font("Segoe UI", 60, FontStyle.Bold);
         readonly Font fTitle = new Font("Segoe UI", 44, FontStyle.Bold);
@@ -139,6 +140,7 @@ namespace JogoDoBanheiro
             current++;
             if (current < scenes.Count) { BeginScene(); return; }
             resultado = Ranking.Calcular(scenes, cfg);
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate { Metricas.ContarPartida(); });
             state = State.Result;
             hover = NONE;
             if (resultado.Nivel <= 1) System.Media.SystemSounds.Asterisk.Play();
@@ -161,7 +163,7 @@ namespace JogoDoBanheiro
                 clickable = hover == Scene.StallChoice || (hover >= 0 && !s.Occupied[hover]);
             }
             else if (state == State.Intro) clickable = btnStart.Contains(e.Location);
-            else if (state == State.Result) clickable = btnAgain.Contains(e.Location) || btnExit.Contains(e.Location);
+            else if (state == State.Result) clickable = btnAgain.Contains(e.Location) || btnExit.Contains(e.Location) || btnZap.Contains(e.Location);
             Cursor = clickable ? Cursors.Hand : Cursors.Default;
             if (state != State.Playing) Invalidate(); // em jogo o cronômetro já redesenha
         }
@@ -175,6 +177,7 @@ namespace JogoDoBanheiro
             {
                 if (btnAgain.Contains(e.Location)) StartGame();
                 else if (btnExit.Contains(e.Location)) Close();
+                else if (btnZap.Contains(e.Location)) Metricas.AbrirWhatsApp(cfg.Titulo);
             }
             else if (state == State.Playing)
             {
@@ -225,6 +228,12 @@ namespace JogoDoBanheiro
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                Metricas.Iniciar();
+                try { BeginInvoke(new Action(Invalidate)); }
+                catch (InvalidOperationException) { } // janela já fechada
+            });
             if (!VerificarAtualizacao) return;
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
@@ -674,6 +683,9 @@ namespace JogoDoBanheiro
             DrawText(g, rules, fMed, Color.White, box);
 
             DrawButton(g, btnStart, "COMEÇAR", Gold);
+            string metricas = Metricas.Texto();
+            if (metricas.Length > 0)
+                DrawText(g, metricas, fSmall, Color.FromArgb(220, 255, 255, 255), new RectangleF(0, 598, W, 32));
             DrawText(g, "v" + Updater.AtualTexto, fSmall, Color.FromArgb(150, 255, 255, 255), new RectangleF(W - 110, H - 40, 100, 30));
         }
 
@@ -712,6 +724,21 @@ namespace JogoDoBanheiro
 
             DrawButton(g, btnAgain, "JOGAR DE NOVO", Gold);
             DrawButton(g, btnExit, "SAIR", Color.FromArgb(200, 205, 210));
+            DrawLinkButton(g, btnZap, "Fale com o desenvolvedor");
+        }
+
+        // Botão discreto (contorno verde), para o contato pelo WhatsApp.
+        void DrawLinkButton(Graphics g, Rectangle r, string label)
+        {
+            bool hot = r.Contains(mouse);
+            using (GraphicsPath p = RoundRect(r, r.Height / 2f))
+            {
+                using (SolidBrush b = new SolidBrush(Color.FromArgb(hot ? 64 : 26, 37, 211, 102))) g.FillPath(b, p);
+                using (Pen pen = new Pen(Color.FromArgb(200, 37, 211, 102), 2)) g.DrawPath(pen, p);
+            }
+            using (SolidBrush dot = new SolidBrush(Color.FromArgb(37, 211, 102)))
+                g.FillEllipse(dot, r.X + 14, r.Y + r.Height / 2 - 7, 14, 14);
+            DrawText(g, label, fTiny, Color.FromArgb(110, 230, 154), new RectangleF(r.X + 26, r.Y, r.Width - 30, r.Height));
         }
 
         void DrawResultRow(Graphics g, Scene s, int index, RectangleF row)
@@ -826,6 +853,7 @@ namespace JogoDoBanheiro
             Config c = Config.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config.ini"));
             GameForm form = new GameForm(c);
             form.VerificarAtualizacao = Array.IndexOf(args, "--sem-atualizacao") < 0;
+            Metricas.Desligado = Array.IndexOf(args, "--sem-metricas") >= 0;
             Application.Run(form);
         }
     }

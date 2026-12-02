@@ -53,6 +53,17 @@ Abra **https://maiconaltircanal.github.io/Jogo-do-Banheiro/** no celular.
 Vira um ícone na tela como qualquer app, abre em tela cheia, funciona offline
 e se atualiza sozinho sempre que uma versão nova é publicada. Funciona em pé ou deitado.
 
+## Números do jogo
+
+A tela inicial mostra quantas partidas já foram jogadas e por quantas pessoas (PC e celular somados).
+Cada aparelho conta como uma pessoa uma única vez; cada partida terminada soma uma partida.
+Os números ficam num contador público gratuito ([Abacus](https://abacus.jasoncameron.dev)) — nenhum dado pessoal é enviado:
+
+- Partidas: https://abacus.jasoncameron.dev/get/jogo-do-banheiro-maiconaltircanal/partidas
+- Pessoas: https://abacus.jasoncameron.dev/get/jogo-do-banheiro-maiconaltircanal/jogadores
+
+No final da partida há um botão discreto **Fale com o desenvolvedor**, que abre o WhatsApp.
+
 ## Instalar no PC
 
 1. Abra a página de [**Releases**](https://github.com/maiconaltircanal/Jogo-do-Banheiro/releases/latest).
@@ -112,6 +123,7 @@ src/Sons.cs      tic-tac do cronômetro
 tools/testar-regras.ps1   testes de pontuação, ranking e sorteio
 docs/            versão web/celular (GitHub Pages): regras.js, jogo.js, index.html, PWA
 src/Updater.cs   busca e instala atualizações a partir das Releases
+src/Metricas.cs  contador de pessoas/partidas e contato pelo WhatsApp
 src/Versao.cs    número da versão (gravado pelo publicar.bat)
 assets/          ícone e imagens (tools\gerar-icone.ps1 redesenha o ícone)
 installer.iss    script do instalador (Inno Setup)
